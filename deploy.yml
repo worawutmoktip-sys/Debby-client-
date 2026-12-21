@@ -1,1 +1,31 @@
+name: Deploy Source (unzip + commit)
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract source zip into repo root
+        run: |
+          test -f Debby-Client-src-v2.zip || { echo "::error::zip not found in repo root"; exit 1; }
+          find . -mindepth 1 -maxdepth 1 \
+            ! -name 'Debby-Client-src-v2.zip' ! -name '.git' ! -name '.github' \
+            -exec rm -rf {} +
+          unzip -oq Debby-Client-src-v2.zip -d .
+          ls -la
+
+      - name: Commit extracted source
+        run: |
+          git config user.name "debby-deploy-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "Nothing to commit" || git commit -m "Deploy: extract Debby-Client-src-v2.zip"
+          git push
