@@ -10,22 +10,22 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Extract source zip into repo root
+      - name: Extract and push
         run: |
-          test -f Debby-Client-src-v2.zip || { echo "::error::zip not found in repo root"; exit 1; }
+          git clone "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" repo
+          cd repo
+          test -f Debby-Client-src-v2.zip || { echo "zip not found"; exit 1; }
           find . -mindepth 1 -maxdepth 1 \
             ! -name 'Debby-Client-src-v2.zip' ! -name '.git' ! -name '.github' \
             -exec rm -rf {} +
           unzip -oq Debby-Client-src-v2.zip -d .
-          ls -la
-
-      - name: Commit extracted source
-        run: |
-          git config user.name "debby-deploy-bot"
-          git config user.email "actions@users.noreply.github.com"
+          git config user.name "debby-bot"
+          git config user.email "bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet && echo "Nothing to commit" || git commit -m "Deploy: extract Debby-Client-src-v2.zip"
+          git diff --cached --quiet || git commit -m "Deploy: extract source zip"
           git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Done
+        run: echo "source deployed - Build Unsigned IPA will start automatically"
